@@ -71,6 +71,10 @@ legend{font-size:14px;color:var(--muted);padding:0}
 .pick input:focus-visible+span{outline:2px solid var(--gold);border-radius:6px}
 .help{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
 .copy{min-height:46px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ivory);cursor:pointer}
+.rules{background:#0f0e11;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
+.rules p{margin:0 0 6px}
+.rules p:last-child{margin:0;color:var(--muted);font-size:14px}
+form .small.left{text-align:left}
 .ok{display:flex;gap:12px;align-items:flex-start;line-height:1.4;cursor:pointer}
 .ok input{flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;-webkit-appearance:auto;appearance:auto;accent-color:var(--gold)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -102,6 +106,7 @@ form .small{margin:0;text-align:center}
   <section class="rates" id="rates">
     <h2>Rates</h2>
     <table><thead><tr id="rateHead"></tr></thead><tbody id="rateRows"></tbody></table>
+    <p class="small" id="hourNote" hidden></p>
     <p class="small">Going somewhere else? Book a ride and we will reply with a price.</p>
   </section>
 
@@ -127,10 +132,13 @@ form .small{margin:0;text-align:center}
     <div class="head"><h2 id="dlgTitle">Book a ride</h2><button class="close" type="button" aria-label="Close">&times;</button></div>
     <label>Trip<select id="trip"></select></label>
     <label id="vehicleWrap">Vehicle<select id="vehicle"></select></label>
+    <label id="hoursWrap" hidden>Hours<select id="hours"></select></label>
+    <p class="small left" id="areaNote" hidden></p>
     <div class="two">
       <label>Date<input id="date" type="date" required></label>
       <label>Pickup time<input id="time" type="time" required></label>
     </div>
+    <p class="small left" id="aheadNote" hidden></p>
     <label>Pickup address<input id="pickup" required autocomplete="off" placeholder="Address or airport terminal"></label>
     <label><span id="dropLabel">Drop-off address</span><input id="dropoff" required autocomplete="off"></label>
     <div class="two">
@@ -143,9 +151,11 @@ form .small{margin:0;text-align:center}
     <label>Notes (optional)<textarea id="notes" placeholder="Flight number, passengers, bags"></textarea></label>
     <label class="ok"><input id="offers" type="checkbox"><span>Yes, <span id="biz">VG Black</span> may send me offers and updates by text and email. Optional, not needed to book. Message frequency varies. Message and data rates may apply. Reply STOP to stop.</span></label>
     <div class="price"><span>Price</span><b id="price"></b></div>
+    <div class="rules" id="rules"><p id="rPay"></p><p id="rCancel"></p><p id="rAgree">By sending this request, you agree to these rules.</p></div>
     <button class="main-btn" value="sms">Send by text</button>
     <button class="wa" value="wa">Send by WhatsApp</button>
     <p class="small">Your message opens ready to go. Press send, and we will reply to confirm.</p>
+    <p class="small" id="rPrivacy"></p>
     <div class="help" hidden><p class="small">Nothing opened? Use WhatsApp, or copy the message and text it to <span class="num"></span>.</p><button class="copy" type="button">Copy message</button></div>
   </form>
 </dialog>
@@ -180,7 +190,13 @@ Tagline: Quiet luxury, precisely on time.
 Phone: +1 (929) 991-4290
 Email: vgblack76@gmail.com
 Footer: Airport · Hourly · Long Rides
-Child seats: 2`;
+Child seats: 2
+Book ahead: 2
+Hourly minimum: 2
+Hourly area: 5 boroughs of New York City only
+Payment: Full payment is due before your ride. After we confirm your time, we will send you how to pay.
+Cancellation: Free cancellation up to 24 hours before pickup. After that, no refund.
+Privacy: We use your details only to arrange your ride, and to send offers if you say yes.`;
 const $ = id => document.getElementById(id);
 
 function read(text){
@@ -224,6 +240,17 @@ function show(s){
     tr.append(el('td', r.trip), ...Array.from({length: Math.max(cars.length, 1)}, (_, i) => el('td', r.prices[i] || '')));
     return tr;
   }));
+  S.ahead = Math.max(0, parseFloat(S['book ahead']) || 0);
+  $('aheadNote').textContent = 'Please book at least ' + aheadWords() + ' before pickup. Need a car sooner? Call ' + S.phone + '.';
+  $('aheadNote').hidden = !S.ahead;
+  S.minHours = Math.max(1, Math.min(parseInt(S['hourly minimum'], 10) || 1, 12));
+  const min = S.minHours > 1 ? S.minHours + '-hour minimum' : '', area = S['hourly area'] || '';
+  $('hourNote').textContent = 'Hourly rides: ' + [min, area].filter(Boolean).join(', ') + '.';
+  $('hourNote').hidden = !(min || area) || !S.rates.some(r => /hour/i.test(r.trip));
+  $('areaNote').textContent = area ? 'Hourly rides are for the ' + area + '.' : '';
+  $('hours').replaceChildren(...Array.from({length: 13 - S.minHours}, (_, i) => new Option((S.minHours + i) + (S.minHours + i > 1 ? ' hours' : ' hour'), S.minHours + i)));
+  for (const [id, key] of [['rPay', 'payment'], ['rCancel', 'cancellation'], ['rPrivacy', 'privacy']]) { $(id).textContent = S[key] || ''; $(id).hidden = !S[key]; }
+  $('rules').hidden = !(S.payment || S.cancellation);
   $('trip').replaceChildren(...S.rates.map((r, i) => new Option(r.trip, i)), new Option('Other / long ride', 'other'));
   $('vehicle').replaceChildren(...cars.map((c, i) => new Option(c, i)));
   $('vehicleWrap').hidden = !cars.length;
@@ -267,12 +294,16 @@ function chosen(){
   const r = S.rates[$('trip').value];
   const hourly = !!r && /hour/i.test(r.trip);
   const p = r && r.prices[$('vehicle').value || 0];
-  return {trip: r ? r.trip : 'Other / long ride', hourly, price: p ? p + (hourly ? ' per hour' : '') : 'We will reply with a price'};
+  const hours = hourly ? +$('hours').value : 0, each = p ? parseFloat(p.replace(/[^\d.]/g, '')) : 0;
+  const total = each ? '$' + (each * hours).toLocaleString('en-US') + ' (' + hours + (hours > 1 ? ' hours' : ' hour') + ' x ' + p + ')' : p;
+  return {trip: r ? r.trip : 'Other / long ride', hourly, hours, price: p ? (hourly ? total : p) : 'We will reply with a price'};
 }
 function update(){
   const c = chosen();
   $('price').textContent = c.price;
-  $('dropLabel').textContent = c.hourly ? 'How many hours, and where to?' : 'Drop-off address';
+  $('dropLabel').textContent = c.hourly ? 'Where to?' : 'Drop-off address';
+  $('hoursWrap').hidden = !c.hourly;
+  $('areaNote').hidden = !c.hourly || !$('areaNote').textContent;
 }
 const AGES = ['Under 1 year', '1 year', ...[2, 3, 4, 5, 6, 7].map(n => n + ' years'), '8 years or older'];
 function showAges(){
@@ -288,13 +319,23 @@ function showAges(){
   }));
 }
 $('seats').onchange = showAges;
-$('trip').onchange = $('vehicle').onchange = update;
+function aheadWords(){ return S.ahead + (S.ahead === 1 ? ' hour' : ' hours'); }
+// The time in New York now, so the check is right for customers in other time zones.
+function newYork(ms){
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(ms)) p[x.type] = x.value;
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+}
+function checkTime(){
+  const soonest = newYork(Date.now() + S.ahead * 36e5);
+  $('date').min = soonest.slice(0, 10);
+  const early = $('date').value && $('time').value && $('date').value + 'T' + $('time').value < soonest;
+  $('time').setCustomValidity(!early ? '' : S.ahead ? 'Please choose a time at least ' + aheadWords() + ' from now (New York time).' : 'This time has already passed.');
+}
+$('date').onchange = $('time').onchange = $('date').oninput = $('time').oninput = checkTime;
+$('trip').onchange = $('vehicle').onchange = $('hours').onchange = update;
 
-$('bookBtn').onclick = () => {
-  const n = new Date();
-  $('date').min = new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  $('dlg').showModal();
-};
+$('bookBtn').onclick = () => { checkTime(); $('dlg').showModal(); };
 $('writeReview').onclick = () => $('rdlg').showModal();
 $('allBtn').onclick = () => $('adlg').showModal();
 $('reviewList').onclick = e => { if (e.target.closest('figure')) $('adlg').showModal(); };
@@ -353,10 +394,11 @@ function message(){
   const when = new Date(v('date') + 'T' + v('time')).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
   return ['Ride request - ' + S.business, 'Trip: ' + c.trip,
     S.cars.length && 'Vehicle: ' + S.cars[$('vehicle').value], 'When: ' + when, 'Pickup: ' + v('pickup'),
-    (c.hourly ? 'Hours / where to: ' : 'Drop-off: ') + v('dropoff'), ages.length && 'Child car seat: ' + ages.length + ' (age: ' + ages.join(', ') + ')',
+    (c.hourly ? 'Where to: ' : 'Drop-off: ') + v('dropoff'), c.hourly && 'Hours: ' + c.hours, ages.length && 'Child car seat: ' + ages.length + ' (age: ' + ages.join(', ') + ')',
     'Price shown: ' + c.price,
     'Name: ' + v('name'), 'Phone: ' + v('phone'), 'Email: ' + v('mail'), v('notes') && 'Notes: ' + v('notes'),
-    'Offers by text and email: ' + ($('offers').checked ? 'YES, I agree' : 'No')].filter(Boolean).join('\n');
+    'Offers by text and email: ' + ($('offers').checked ? 'YES, I agree' : 'No'),
+    S.payment && 'Rule shown: ' + S.payment, S.cancellation && 'Rule shown: ' + S.cancellation].filter(Boolean).join('\n');
 }
 function sendLink(way, words = message()){
   return way === 'wa' ? 'https://wa.me/' + tel + '?text=' + encodeURIComponent(words) : smsLink(words);
@@ -373,6 +415,7 @@ for (const [form, write] of [[$('form'), message]]) {
     if (way === 'sms') { help.hidden = false; help.scrollIntoView({block: 'nearest'}); }
     location.href = sendLink(way, write());
   };
+  form.addEventListener('click', e => { if (e.target.closest('button')) checkTime(); }, true);
   copy.onclick = async () => {
     if (!form.reportValidity()) return;
     try { await navigator.clipboard.writeText(write()); copy.textContent = 'Copied'; }

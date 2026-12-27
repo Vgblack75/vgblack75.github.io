@@ -24,6 +24,18 @@ Rate: Hourly | $75 | $90
 
 Footer: Airport · Hourly · Long Rides
 
+# How many hours before pickup a customer must book. Write 0 for no limit.
+Book ahead: 2
+
+# HOURLY RIDES: fewest hours a customer can book, and where.
+Hourly minimum: 2
+Hourly area: 5 boroughs of New York City only
+
+# RULES shown in the booking form. Leave empty to hide one.
+Payment: Full payment is due before your ride. After we confirm your time, we will send you how to pay.
+Cancellation: Free cancellation up to 24 hours before pickup. After that, no refund.
+Privacy: We use your details only to arrange your ride, and to send offers if you say yes.
+
 # Most baby / child car seats a customer can ask for. Write 0 to hide this choice.
 Child seats: 2
 
