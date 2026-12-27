@@ -26,3 +26,8 @@ Footer: Airport · Hourly · Long Rides
 
 # Most baby / child car seats a customer can ask for. Write 0 to hide this choice.
 Child seats: 2
+
+# REVIEWS:  Name | Stars 1 to 5 | What they said
+# Add only real reviews from real customers who said yes to showing it.
+# To add one, write a new line below like this, without the # :
+# Review: First name | 5 | Their words here

@@ -38,6 +38,12 @@ td:first-child{white-space:normal;padding-right:10px}
 td+td,th+th{padding-left:16px}
 td+td{color:var(--gold);font-weight:500}
 .small{color:var(--muted);font-size:14px;margin:12px 0 0}
+.reviews{margin-top:32px}
+.reviews figure{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}
+.stars{color:var(--gold);font-size:18px;letter-spacing:2px}
+.reviews blockquote{margin:4px 0 6px;overflow-wrap:anywhere}
+.reviews figcaption{color:var(--muted);font-size:14px}
+.write{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border:1px solid var(--gold);border-radius:12px;color:var(--gold);font-weight:500;text-decoration:none}
 .extras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:28px}
 .extras>*{min-height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ivory);text-decoration:none;font-size:14px;cursor:pointer;text-align:center}
 footer{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
@@ -83,6 +89,13 @@ form .small{margin:0;text-align:center}
     <h2>Rates</h2>
     <table><thead><tr id="rateHead"></tr></thead><tbody id="rateRows"></tbody></table>
     <p class="small">Going somewhere else? Book a ride and we will reply with a price.</p>
+  </section>
+
+  <section class="reviews">
+    <h2>Reviews</h2>
+    <div id="reviewList"></div>
+    <p class="small" id="reviewAsk">Rode with us? Tell us how it was.</p>
+    <a class="write" id="writeReview">Write a review</a>
   </section>
 
   <div class="extras">
@@ -134,7 +147,7 @@ Child seats: 2`;
 const $ = id => document.getElementById(id);
 
 function read(text){
-  const s = {rates: []};
+  const s = {rates: [], reviews: []};
   for (const raw of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
     const line = raw.trim(), i = line.indexOf(':');
     if (!line || line[0] === '#' || i < 1) continue;
@@ -142,6 +155,9 @@ function read(text){
     if (key === 'rate') {
       const p = value.split('|').map(x => x.trim());
       if (p[0]) s.rates.push({trip: p[0], prices: p.slice(1).map(x => /^\d/.test(x) ? '$' + x : x)});
+    } else if (key === 'review') {
+      const p = value.split('|').map(x => x.trim()), stars = Math.round(parseFloat(p[1])), words = p.slice(2).join(' | ');
+      if (p[0] && words && stars >= 1 && stars <= 5) s.reviews.push({name: p[0], stars, words});
     } else s[key] = value;
   }
   return s;
@@ -174,6 +190,16 @@ function show(s){
   $('trip').replaceChildren(...S.rates.map((r, i) => new Option(r.trip, i)), new Option('Other / long ride', 'other'));
   $('vehicle').replaceChildren(...cars.map((c, i) => new Option(c, i)));
   $('vehicleWrap').hidden = !cars.length;
+  $('reviewList').replaceChildren(...S.reviews.map(v => {
+    const f = document.createElement('figure'), st = el('div', '★'.repeat(v.stars) + '☆'.repeat(5 - v.stars));
+    st.className = 'stars';
+    st.setAttribute('role', 'img');
+    st.setAttribute('aria-label', v.stars + ' out of 5 stars');
+    f.append(st, el('blockquote', v.words), el('figcaption', v.name));
+    return f;
+  }));
+  $('writeReview').href = smsLink('Review for ' + S.business + '\nStars (1 to 5): \nMy review: \nName to show: \nOK to show on your page (Yes / No): ');
+
   const max = Math.min(parseInt(S['child seats'], 10) || 0, 4);
   $('seatWrap').hidden = !max;
   $('seats').replaceChildren(...Array.from({length: max + 1}, (_, n) => new Option(n ? n + (n > 1 ? ' seats' : ' seat') : 'No, not needed', n)));
@@ -235,10 +261,12 @@ function message(){
     'Offers by text and email: ' + ($('offers').checked ? 'YES, I agree' : 'No')].filter(Boolean).join('\n');
 }
 function sendLink(way){
-  const body = encodeURIComponent(message());
-  if (way === 'wa') return 'https://wa.me/' + tel + '?text=' + body;
+  if (way === 'wa') return 'https://wa.me/' + tel + '?text=' + encodeURIComponent(message());
+  return smsLink(message());
+}
+function smsLink(words){
   const apple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
-  return 'sms:+' + tel + (apple ? '&' : '?') + 'body=' + body;
+  return 'sms:+' + tel + (apple ? '&' : '?') + 'body=' + encodeURIComponent(words);
 }
 $('form').onsubmit = e => { e.preventDefault(); location.href = sendLink(e.submitter ? e.submitter.value : 'sms'); };
 
