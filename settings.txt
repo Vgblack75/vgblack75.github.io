@@ -23,3 +23,6 @@ Rate: Newark (EWR) ⇄ Manhattan | $150 | $180
 Rate: Hourly | $75 | $90
 
 Footer: Airport · Hourly · Long Rides
+
+# Most baby / child car seats a customer can ask for. Write 0 to hide this choice.
+Child seats: 2

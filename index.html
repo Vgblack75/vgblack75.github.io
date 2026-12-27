@@ -106,6 +106,7 @@ form .small{margin:0;text-align:center}
       <label>Your name<input id="name" required autocomplete="name"></label>
       <label>Your phone<input id="phone" type="tel" required autocomplete="tel"></label>
     </div>
+    <label>Your email<input id="mail" type="email" required autocomplete="email" placeholder="name@example.com"></label>
     <label id="seatWrap">Baby / child car seat<select id="seats"></select></label>
     <div class="two" id="ages" hidden></div>
     <label>Notes (optional)<textarea id="notes" placeholder="Flight number, passengers, bags"></textarea></label>
@@ -227,7 +228,7 @@ function message(){
     S.cars.length && 'Vehicle: ' + S.cars[$('vehicle').value], 'When: ' + when, 'Pickup: ' + v('pickup'),
     (c.hourly ? 'Hours / where to: ' : 'Drop-off: ') + v('dropoff'), ages.length && 'Child car seat: ' + ages.length + ' (age: ' + ages.join(', ') + ')',
     'Price shown: ' + c.price,
-    'Name: ' + v('name'), 'Phone: ' + v('phone'), v('notes') && 'Notes: ' + v('notes')].filter(Boolean).join('\n');
+    'Name: ' + v('name'), 'Phone: ' + v('phone'), 'Email: ' + v('mail'), v('notes') && 'Notes: ' + v('notes')].filter(Boolean).join('\n');
 }
 function sendLink(way){
   const body = encodeURIComponent(message());
