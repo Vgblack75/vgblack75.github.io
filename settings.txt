@@ -1,0 +1,25 @@
+# VG BLACK - PAGE SETTINGS
+# Change only the words AFTER the colon ( : ). Then press "Commit changes".
+# Lines that start with # are only notes. Customers do not see them on the page.
+
+Business: VG Black
+Title: Professional Chauffeur
+Area: Private Car Service · New York
+Tagline: Quiet luxury, precisely on time.
+
+Phone: +1 (929) 991-4290
+Email: vgblack76@gmail.com
+
+# Message at the top of the page. Leave empty to hide it.
+# Example ->  Notice: Fully booked this Friday
+Notice:
+
+# PRICES:  Trip | Sedan price | SUV price
+# To add a trip, copy one line. To remove a trip, delete its line.
+Vehicles: Sedan | SUV
+Rate: JFK Airport ⇄ Manhattan | $150 | $180
+Rate: LaGuardia ⇄ Manhattan | $100 | $130
+Rate: Newark (EWR) ⇄ Manhattan | $150 | $180
+Rate: Hourly | $75 | $90
+
+Footer: Airport · Hourly · Long Rides
