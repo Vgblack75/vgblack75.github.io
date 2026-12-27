@@ -106,6 +106,8 @@ form .small{margin:0;text-align:center}
       <label>Your name<input id="name" required autocomplete="name"></label>
       <label>Your phone<input id="phone" type="tel" required autocomplete="tel"></label>
     </div>
+    <label id="seatWrap">Baby / child car seat<select id="seats"></select></label>
+    <div class="two" id="ages" hidden></div>
     <label>Notes (optional)<textarea id="notes" placeholder="Flight number, passengers, bags"></textarea></label>
     <div class="price"><span>Price</span><b id="price"></b></div>
     <button class="main-btn" value="sms">Send by text</button>
@@ -123,7 +125,8 @@ Area: Private Car Service · New York
 Tagline: Quiet luxury, precisely on time.
 Phone: +1 (929) 991-4290
 Email: vgblack76@gmail.com
-Footer: Airport · Hourly · Long Rides`;
+Footer: Airport · Hourly · Long Rides
+Child seats: 2`;
 const $ = id => document.getElementById(id);
 
 function read(text){
@@ -167,6 +170,10 @@ function show(s){
   $('trip').replaceChildren(...S.rates.map((r, i) => new Option(r.trip, i)), new Option('Other / long ride', 'other'));
   $('vehicle').replaceChildren(...cars.map((c, i) => new Option(c, i)));
   $('vehicleWrap').hidden = !cars.length;
+  const max = Math.min(parseInt(S['child seats'], 10) || 0, 4);
+  $('seatWrap').hidden = !max;
+  $('seats').replaceChildren(...Array.from({length: max + 1}, (_, n) => new Option(n ? n + (n > 1 ? ' seats' : ' seat') : 'No, not needed', n)));
+  showAges();
   update();
 
   // Use the ready-made contact file unless the details were changed in settings.txt.
@@ -188,6 +195,20 @@ function update(){
   $('price').textContent = c.price;
   $('dropLabel').textContent = c.hourly ? 'How many hours, and where to?' : 'Drop-off address';
 }
+const AGES = ['Under 1 year', '1 year', ...[2, 3, 4, 5, 6, 7].map(n => n + ' years'), '8 years or older'];
+function showAges(){
+  const n = +$('seats').value || 0, old = [...$('ages').querySelectorAll('select')].map(x => x.value);
+  $('ages').hidden = !n;
+  $('ages').replaceChildren(...Array.from({length: n}, (_, i) => {
+    const l = el('label', n > 1 ? 'Age of child ' + (i + 1) : 'Age of child'), sel = document.createElement('select');
+    sel.required = true;
+    sel.append(new Option('Choose age', ''), ...AGES.map(a => new Option(a, a)));
+    sel.value = old[i] || '';
+    l.append(sel);
+    return l;
+  }));
+}
+$('seats').onchange = showAges;
 $('trip').onchange = $('vehicle').onchange = update;
 
 $('bookBtn').onclick = () => {
@@ -200,10 +221,12 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 
 function message(){
   const v = id => $(id).value.trim(), c = chosen();
+  const ages = [...$('ages').querySelectorAll('select')].map(x => x.value);
   const when = new Date(v('date') + 'T' + v('time')).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
   return ['Ride request - ' + S.business, 'Trip: ' + c.trip,
     S.cars.length && 'Vehicle: ' + S.cars[$('vehicle').value], 'When: ' + when, 'Pickup: ' + v('pickup'),
-    (c.hourly ? 'Hours / where to: ' : 'Drop-off: ') + v('dropoff'), 'Price shown: ' + c.price,
+    (c.hourly ? 'Hours / where to: ' : 'Drop-off: ') + v('dropoff'), ages.length && 'Child car seat: ' + ages.length + ' (age: ' + ages.join(', ') + ')',
+    'Price shown: ' + c.price,
     'Name: ' + v('name'), 'Phone: ' + v('phone'), v('notes') && 'Notes: ' + v('notes')].filter(Boolean).join('\n');
 }
 function sendLink(way){
