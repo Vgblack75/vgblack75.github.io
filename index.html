@@ -40,6 +40,8 @@ td+td{color:var(--gold);font-weight:500}
 .small{color:var(--muted);font-size:14px;margin:12px 0 0}
 .reviews{margin-top:32px}
 .reviews figure{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}
+.overall{margin:6px 0 0;font-size:18px}
+.overall b{color:var(--gold);font-weight:600;font-size:24px}
 .stars{color:var(--gold);font-size:18px;letter-spacing:2px}
 .reviews blockquote{margin:4px 0 6px;overflow-wrap:anywhere}
 .reviews figcaption{color:var(--muted);font-size:14px}
@@ -93,6 +95,7 @@ form .small{margin:0;text-align:center}
 
   <section class="reviews">
     <h2>Reviews</h2>
+    <p class="overall" id="overall" hidden></p>
     <div id="reviewList"></div>
     <p class="small" id="reviewAsk">Rode with us? Tell us how it was.</p>
     <a class="write" id="writeReview">Write a review</a>
@@ -198,6 +201,9 @@ function show(s){
     f.append(st, el('blockquote', v.words), el('figcaption', v.name));
     return f;
   }));
+  const n = S.reviews.length;
+  $('overall').hidden = !n;
+  if (n) $('overall').replaceChildren(el('b', '★ ' + (S.reviews.reduce((a, v) => a + v.stars, 0) / n).toFixed(1)), ' out of 5 (' + n + (n > 1 ? ' reviews)' : ' review)'));
   $('writeReview').href = smsLink('Review for ' + S.business + '\nStars (1 to 5): \nMy review: \nName to show: \nOK to show on your page (Yes / No): ');
 
   const max = Math.min(parseInt(S['child seats'], 10) || 0, 4);
