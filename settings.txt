@@ -17,9 +17,9 @@ Notice:
 # PRICES:  Trip | Sedan price | SUV price
 # To add a trip, copy one line. To remove a trip, delete its line.
 Vehicles: Sedan | SUV
-Rate: JFK Airport ⇄ Manhattan | $150 | $180
+Rate: JFK Airport ⇄ Manhattan | $110 | $150
 Rate: LaGuardia ⇄ Manhattan | $100 | $130
-Rate: Newark (EWR) ⇄ Manhattan | $150 | $180
+Rate: Newark (EWR) ⇄ Manhattan | $110 | $150
 Rate: Hourly | $75 | $90
 
 Footer: Airport · Hourly · Long Rides
