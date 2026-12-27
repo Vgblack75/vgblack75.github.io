@@ -38,13 +38,16 @@ td:first-child{white-space:normal;padding-right:10px}
 td+td,th+th{padding-left:16px}
 td+td{color:var(--gold);font-weight:500}
 .small{color:var(--muted);font-size:14px;margin:12px 0 0}
-.reviews{margin-top:32px}
-.reviews figure{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}
+.reviews{margin-top:36px;padding:20px 18px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+#reviewList figure{cursor:pointer}
+.allbox{padding:20px 20px 26px}
+.all{width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:var(--gold);font-weight:500;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+figure{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}
 .overall{margin:6px 0 0;font-size:18px}
 .overall b{color:var(--gold);font-weight:600;font-size:24px}
 .stars{color:var(--gold);font-size:18px;letter-spacing:2px}
-.reviews blockquote{margin:4px 0 6px;overflow-wrap:anywhere}
-.reviews figcaption{color:var(--muted);font-size:14px}
+blockquote{margin:4px 0 6px;overflow-wrap:anywhere}
+figcaption{color:var(--muted);font-size:14px}
 .write{width:100%;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border:1px solid var(--gold);border-radius:12px;color:var(--gold);font-weight:500;text-decoration:none}
 .extras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:28px}
 .extras>*{min-height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ivory);text-decoration:none;font-size:14px;cursor:pointer;text-align:center}
@@ -103,10 +106,10 @@ form .small{margin:0;text-align:center}
 
   <section class="reviews">
     <h2>Reviews</h2>
-    <p class="overall" id="overall" hidden></p>
-    <div id="reviewList"></div>
-    <p class="small" id="reviewAsk">Rode with us? Tell us how it was.</p>
+    <p class="overall" id="overall"></p>
     <button class="write" id="writeReview" type="button">Write a review</button>
+    <div id="reviewList"></div>
+    <button class="all" id="allBtn" type="button" hidden></button>
   </section>
 
   <div class="extras">
@@ -143,6 +146,14 @@ form .small{margin:0;text-align:center}
     <p class="small">Your message opens ready to go. Press send, and we will reply to confirm.</p>
     <div class="help" hidden><p class="small">Nothing opened? Use WhatsApp, or copy the message and text it to <span class="num"></span>.</p><button class="copy" type="button">Copy message</button></div>
   </form>
+</dialog>
+
+<dialog id="adlg" aria-labelledby="aTitle">
+  <div class="allbox">
+    <div class="head"><h2 id="aTitle">All reviews</h2><button class="close" type="button" aria-label="Close">&times;</button></div>
+    <p class="overall" id="overall2"></p>
+    <div id="allList"></div>
+  </div>
 </dialog>
 
 <dialog id="rdlg" aria-labelledby="rTitle">
@@ -216,17 +227,14 @@ function show(s){
   $('trip').replaceChildren(...S.rates.map((r, i) => new Option(r.trip, i)), new Option('Other / long ride', 'other'));
   $('vehicle').replaceChildren(...cars.map((c, i) => new Option(c, i)));
   $('vehicleWrap').hidden = !cars.length;
-  $('reviewList').replaceChildren(...S.reviews.map(v => {
-    const f = document.createElement('figure'), st = el('div', '★'.repeat(v.stars) + '☆'.repeat(5 - v.stars));
-    st.className = 'stars';
-    st.setAttribute('role', 'img');
-    st.setAttribute('aria-label', v.stars + ' out of 5 stars');
-    f.append(st, el('blockquote', v.words), el('figcaption', v.name));
-    return f;
-  }));
-  const n = S.reviews.length;
-  $('overall').hidden = !n;
-  if (n) $('overall').replaceChildren(el('b', '★ ' + (S.reviews.reduce((a, v) => a + v.stars, 0) / n).toFixed(1)), ' out of 5 (' + n + (n > 1 ? ' reviews)' : ' review)'));
+  const newest = [...S.reviews].reverse(), n = newest.length;
+  $('reviewList').replaceChildren(...newest.slice(0, 2).map(reviewCard));
+  $('allList').replaceChildren(...newest.map(reviewCard));
+  $('allBtn').hidden = !n;
+  $('allBtn').textContent = n > 1 ? 'See all ' + n + ' reviews' : 'Open review';
+  for (const id of ['overall', 'overall2']) $(id).replaceChildren(...(n
+    ? [el('b', '★ ' + (newest.reduce((a, v) => a + v.stars, 0) / n).toFixed(1)), ' out of 5 (' + n + (n > 1 ? ' reviews)' : ' review)')]
+    : ['No reviews yet. Be the first.']));
   document.querySelectorAll('.num').forEach(e => { e.textContent = S.phone; });
 
   const max = Math.min(parseInt(S['child seats'], 10) || 0, 4);
@@ -241,6 +249,14 @@ function show(s){
       'TEL;TYPE=CELL,VOICE:+' + tel, 'EMAIL:' + S.email, 'URL:https://vgblack75.github.io/', 'END:VCARD', ''].join('\r\n');
     $('save').href = URL.createObjectURL(new Blob([v], {type: 'text/vcard'}));
   }
+}
+function reviewCard(v){
+  const f = document.createElement('figure'), st = el('div', '★'.repeat(v.stars) + '☆'.repeat(5 - v.stars));
+  st.className = 'stars';
+  st.setAttribute('role', 'img');
+  st.setAttribute('aria-label', v.stars + ' out of 5 stars');
+  f.append(st, el('blockquote', v.words), el('figcaption', v.name));
+  return f;
 }
 function el(tag, text){ const e = document.createElement(tag); e.textContent = text; return e; }
 function chosen(){
@@ -276,7 +292,9 @@ $('bookBtn').onclick = () => {
   $('dlg').showModal();
 };
 $('writeReview').onclick = () => $('rdlg').showModal();
-for (const d of [$('dlg'), $('rdlg')]) {
+$('allBtn').onclick = () => $('adlg').showModal();
+$('reviewList').onclick = e => { if (e.target.closest('figure')) $('adlg').showModal(); };
+for (const d of [$('dlg'), $('rdlg'), $('adlg')]) {
   d.querySelector('.close').onclick = () => d.close();
   d.onclick = e => { if (e.target === d) d.close(); };
 }
