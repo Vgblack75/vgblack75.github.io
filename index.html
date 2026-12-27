@@ -45,7 +45,7 @@ td+td{color:var(--gold);font-weight:500}
 .stars{color:var(--gold);font-size:18px;letter-spacing:2px}
 .reviews blockquote{margin:4px 0 6px;overflow-wrap:anywhere}
 .reviews figcaption{color:var(--muted);font-size:14px}
-.write{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border:1px solid var(--gold);border-radius:12px;color:var(--gold);font-weight:500;text-decoration:none}
+.write{width:100%;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border:1px solid var(--gold);border-radius:12px;color:var(--gold);font-weight:500;text-decoration:none}
 .extras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:28px}
 .extras>*{min-height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ivory);text-decoration:none;font-size:14px;cursor:pointer;text-align:center}
 footer{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
@@ -59,6 +59,14 @@ label{display:block;font-size:14px;color:var(--muted)}
 label input,label select,label textarea{display:block;width:100%;min-width:0;min-height:48px;margin-top:5px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0f0e11;color:var(--ivory);font-size:16px;color-scheme:dark;-webkit-appearance:none;appearance:none}
 label select{padding-right:38px;background:#0f0e11 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f0c65a' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
 label textarea{min-height:70px;resize:vertical}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:14px;color:var(--muted);padding:0}
+.pick{display:flex;gap:4px;margin-top:2px}
+.pick label{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1;color:var(--gold);cursor:pointer}
+.pick input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.pick input:focus-visible+span{outline:2px solid var(--gold);border-radius:6px}
+.help{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.copy{min-height:46px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ivory);cursor:pointer}
 .ok{display:flex;gap:12px;align-items:flex-start;line-height:1.4;cursor:pointer}
 .ok input{flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;-webkit-appearance:auto;appearance:auto;accent-color:var(--gold)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -98,7 +106,7 @@ form .small{margin:0;text-align:center}
     <p class="overall" id="overall" hidden></p>
     <div id="reviewList"></div>
     <p class="small" id="reviewAsk">Rode with us? Tell us how it was.</p>
-    <a class="write" id="writeReview">Write a review</a>
+    <button class="write" id="writeReview" type="button">Write a review</button>
   </section>
 
   <div class="extras">
@@ -111,7 +119,7 @@ form .small{margin:0;text-align:center}
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <form id="form">
-    <div class="head"><h2 id="dlgTitle">Book a ride</h2><button class="close" id="close" type="button" aria-label="Close">&times;</button></div>
+    <div class="head"><h2 id="dlgTitle">Book a ride</h2><button class="close" type="button" aria-label="Close">&times;</button></div>
     <label>Trip<select id="trip"></select></label>
     <label id="vehicleWrap">Vehicle<select id="vehicle"></select></label>
     <div class="two">
@@ -133,6 +141,21 @@ form .small{margin:0;text-align:center}
     <button class="main-btn" value="sms">Send by text</button>
     <button class="wa" value="wa">Send by WhatsApp</button>
     <p class="small">Your message opens ready to go. Press send, and we will reply to confirm.</p>
+    <div class="help" hidden><p class="small">Nothing opened? Use WhatsApp, or copy the message and text it to <span class="num"></span>.</p><button class="copy" type="button">Copy message</button></div>
+  </form>
+</dialog>
+
+<dialog id="rdlg" aria-labelledby="rTitle">
+  <form id="rform">
+    <div class="head"><h2 id="rTitle">Write a review</h2><button class="close" type="button" aria-label="Close">&times;</button></div>
+    <fieldset id="rate"><legend>Your rating</legend><div class="pick"><label><input type="radio" name="stars" value="1" required aria-label="1 star"><span aria-hidden="true">☆</span></label><label><input type="radio" name="stars" value="2" required aria-label="2 stars"><span aria-hidden="true">☆</span></label><label><input type="radio" name="stars" value="3" required aria-label="3 stars"><span aria-hidden="true">☆</span></label><label><input type="radio" name="stars" value="4" required aria-label="4 stars"><span aria-hidden="true">☆</span></label><label><input type="radio" name="stars" value="5" required aria-label="5 stars"><span aria-hidden="true">☆</span></label></div></fieldset>
+    <label>Your review<textarea id="rwords" required maxlength="500"></textarea></label>
+    <label>First name to show<input id="rname" required maxlength="40" autocomplete="given-name"></label>
+    <label class="ok"><input id="rshow" type="checkbox"><span>You may show my review and first name on this page.</span></label>
+    <button class="main-btn" value="sms">Send by text</button>
+    <button class="wa" value="wa">Send by WhatsApp</button>
+    <p class="small">Your message opens ready to go. Just press send.</p>
+    <div class="help" hidden><p class="small">Nothing opened? Use WhatsApp, or copy the message and text it to <span class="num"></span>.</p><button class="copy" type="button">Copy message</button></div>
   </form>
 </dialog>
 
@@ -204,7 +227,7 @@ function show(s){
   const n = S.reviews.length;
   $('overall').hidden = !n;
   if (n) $('overall').replaceChildren(el('b', '★ ' + (S.reviews.reduce((a, v) => a + v.stars, 0) / n).toFixed(1)), ' out of 5 (' + n + (n > 1 ? ' reviews)' : ' review)'));
-  $('writeReview').href = smsLink('Review for ' + S.business + '\nStars (1 to 5): \nMy review: \nName to show: \nOK to show on your page (Yes / No): ');
+  document.querySelectorAll('.num').forEach(e => { e.textContent = S.phone; });
 
   const max = Math.min(parseInt(S['child seats'], 10) || 0, 4);
   $('seatWrap').hidden = !max;
@@ -252,8 +275,20 @@ $('bookBtn').onclick = () => {
   $('date').min = new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   $('dlg').showModal();
 };
-$('close').onclick = () => $('dlg').close();
-$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
+$('writeReview').onclick = () => $('rdlg').showModal();
+for (const d of [$('dlg'), $('rdlg')]) {
+  d.querySelector('.close').onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
+}
+$('rate').onchange = () => {
+  const n = +new FormData($('rform')).get('stars');
+  $('rate').querySelectorAll('span').forEach((x, i) => { x.textContent = i < n ? '★' : '☆'; });
+};
+function reviewMessage(){
+  return ['Review for ' + S.business, 'Stars: ' + new FormData($('rform')).get('stars') + ' out of 5',
+    'Review: ' + $('rwords').value.trim(), 'Name: ' + $('rname').value.trim(),
+    'OK to show on the page: ' + ($('rshow').checked ? 'YES' : 'No')].join('\n');
+}
 
 function message(){
   const v = id => $(id).value.trim(), c = chosen();
@@ -266,15 +301,28 @@ function message(){
     'Name: ' + v('name'), 'Phone: ' + v('phone'), 'Email: ' + v('mail'), v('notes') && 'Notes: ' + v('notes'),
     'Offers by text and email: ' + ($('offers').checked ? 'YES, I agree' : 'No')].filter(Boolean).join('\n');
 }
-function sendLink(way){
-  if (way === 'wa') return 'https://wa.me/' + tel + '?text=' + encodeURIComponent(message());
-  return smsLink(message());
+function sendLink(way, words = message()){
+  return way === 'wa' ? 'https://wa.me/' + tel + '?text=' + encodeURIComponent(words) : smsLink(words);
 }
 function smsLink(words){
   const apple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
   return 'sms:+' + tel + (apple ? '&' : '?') + 'body=' + encodeURIComponent(words);
 }
-$('form').onsubmit = e => { e.preventDefault(); location.href = sendLink(e.submitter ? e.submitter.value : 'sms'); };
+for (const [form, write] of [[$('form'), message], [$('rform'), reviewMessage]]) {
+  const help = form.querySelector('.help'), copy = form.querySelector('.copy');
+  form.onsubmit = e => {
+    e.preventDefault();
+    const way = e.submitter ? e.submitter.value : 'sms';
+    if (way === 'sms') { help.hidden = false; help.scrollIntoView({block: 'nearest'}); }
+    location.href = sendLink(way, write());
+  };
+  copy.onclick = async () => {
+    if (!form.reportValidity()) return;
+    try { await navigator.clipboard.writeText(write()); copy.textContent = 'Copied'; }
+    catch (e) { copy.textContent = 'Could not copy'; }
+    setTimeout(() => { copy.textContent = 'Copy message'; }, 2500);
+  };
+}
 
 $('share').onclick = async () => {
   const url = 'https://vgblack75.github.io/';
